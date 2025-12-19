@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>마지막 열차는 도착하지 않았다</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+    body {
+        margin:0; background:#080911; color:#eee;
+        font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+        height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    #game {
+        flex: 1; display: flex; flex-direction: column;
+        max-width: 650px; margin: auto; width: 100%; padding: 15px; box-sizing: border-box;
+    }
+    #status { font-size: 0.85em; color: #fdb827; padding: 5px 0; text-align: center; letter-spacing: 0.5px; background: rgba(255,255,255,0.05); border-radius: 5px; margin-bottom: 5px; }
+    #name { font-weight: bold; color: #fdb827; font-size: 1.5em; border-bottom: 2px solid #444; padding-bottom: 8px; margin-bottom: 12px; }
+    #text {
+        flex: 1; white-space: pre-line; font-size: 1.15em; background: #111325;
+        padding: 25px; border-radius: 15px; border: 1px solid #22253f;
+        overflow-y: auto; margin-bottom: 15px; line-height: 1.9; box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+    }
+    #choices { display: flex; flex-direction: column; gap: 10px; padding-bottom: env(safe-area-inset-bottom); }
+    .choice button {
+        width: 100%; padding: 18px; background: #2a2f4a; color: #fff; border: none;
+        font-size: 1.05em; border-radius: 10px; text-align: left; border-left: 5px solid transparent; cursor: pointer; transition: 0.2s;
+    }
+    .choice button:active { background: #3d446b; border-left: 5px solid #fdb827; }
+</style>
+</head>
+<body>
+<div id="game">
+    <div id="status"></div>
+    <div id="name"></div>
+    <div id="text"></div>
+    <div class="choice" id="choices"></div>
+</div>
+
+<script>
+let state = {
+    hp: 100,
+    romance: { 현상: 0, 민재: 0, 승빈: 0, 유화: 0 },
+    clues: [],
+    scene: "prologue", protagonist: "채하"
+};
+
+function getStatusMessage() {
+    let clueInfo = state.clues.length > 0 ? ` | 단서:${state.clues.length}개` : "";
+    return `[ 현:${state.romance.현상} 민:${state.romance.민재} 승:${state.romance.승빈} 유:${state.romance.유화}${clueInfo} ]`;
+}
+
+const scenes = {
+    prologue: {
+        name: "📖 11시 59분",
+        text: `세상이 멈췄습니다. 역의 낡은 시계는 밤 11시 59분에서 움직이지 않습니다. 거대한 톱니바퀴는 무언가에 걸린 듯 기괴한 소리를 내며 멈춰 서 있습니다.\n\n이 고요한 공간에 갇힌 사람은 당신만이 아닙니다. 안개 너머로 보이는 희미한 실루엣들... 당신의 선택이 이 정적의 끝을 결정합니다.`,
+        choices: [["눈을 뜬다.", "intro"]]
+    },
+    intro: {
+        name: "⌛ 정적의 시작",
+        text: `${state.protagonist}, 당신은 차가운 역 벤치에서 일어납니다. 공기는 비정상적으로 고요합니다.\n\n기차 소리도, 사람들의 발소리도 들리지 않습니다. 오직 당신의 거친 숨소리만이 이 기묘한 공간을 채우고 있습니다.`,
+        choices: [["승강장으로 향한다", "day_start"]]
+    },
+    day_start: {
+        name: "🌅 역의 승강장",
+        text: () => `시간이 멈춘 역 안입니다. 낯익은 사람들이 각자의 자리에 서서 당신을 바라봅니다. 누구에게 먼저 가보시겠습니까?`,
+        choices: () => [
+            ["말없이 서 있는 연상의 남자에게 간다", "char_day"],
+            ["불이 켜진 작은 카페로 들어간다", "yu_day"],
+            ["역무실 주변을 조사한다", "investigate_hub"],
+            ["밤이 오기를 기다린다.", "night"]
+        ]
+    },
+    char_day: {
+        name: "👤 조우",
+        text: `세 사람이 각기 다른 표정으로 당신을 기다리고 있습니다.`,
+        choices: () => [
+            ["조용히 승강장을 지키는 남자", "hyeon_day"],
+            ["초조해 보이는 소꿉친구", "min_day"],
+            ["항상 웃고 있는 의문의 남자", "seung_day"],
+            ["다시 승강장으로 돌아간다", "day_start"]
+        ]
+    },
+    hyeon_day: {
+        name: "침묵의 무게",
+        speaker: "현상",
+        text: () => {
+            let r = state.romance.현상;
+            if(r >= 21) return `“${state.protagonist} 씨, 저는 늘 혼자가 익숙했습니다. 그런데 요즘은 당신이 보이지 않으면 자꾸 시계를 보게 되는군요. 이 멈춘 시간 속에서도 당신을 기다리는 법을 배우고 있는 것 같습니다.”`;
+            if(r >= 7) return `“조금씩 이곳에 적응해 가는 모습이라 다행입니다. 혼자 다니는 건 위험하니, 가급적 제 시야 안에서 움직여 주셨으면 합니다.”`;
+            return `“반갑습니다. 이곳은 위험 요소가 많으니 조심하십시오. 길을 잃지 않도록 제가 돕겠습니다.”`;
+        },
+        choices: [
+            ["그의 옆에서 정보를 묻는다 (호감도+)", "hyeon_plus"],
+            ["부담스럽다며 거리를 둔다 (호감도-)", "hyeon_minus"],
+            ["돌아간다", "day_start"]
+        ]
+    },
+    hyeon_plus: { name: "현상", effect() { state.romance.현상 += 7; }, text: "당신이 다가오자 그는 짧게 고개를 끄덕이며 당신이 안전하게 서 있을 자리를 내어줍니다.", choices: [["계속한다", "day_start"]] },
+    hyeon_minus: { name: "현상", effect() { state.romance.현상 -= 5; }, text: "당신이 거리를 두자 그는 잠시 멈칫하더니, 무겁게 가라앉은 목소리로 알겠다고 답합니다.", choices: [["계속한다", "day_start"]] },
+
+    min_day: {
+        name: "익숙한 열기",
+        speaker: "민재",
+        text: () => {
+            let r = state.romance.민재;
+            if(r >= 21) return `“...채하야. 너까지 나 두고 갈까 봐 겁나서 그래. 여기 진짜 이상하잖아. 그냥 내 옆에만 붙어있으면 안 돼? 내가 너 어떻게든 지킬게.”`;
+            if(r >= 7) return `“너, 아까 그 녀석들이랑 무슨 얘기 했어? 그냥 나랑만 있으면 안 되냐. 우리 어릴 때부터 한 팀이었잖아. 까먹은 거 아니지?”`;
+            return `“어이, 채하! 정신 좀 차려봐. 나 말고 믿을 사람 여기 없는 거 알지? 멍하니 있지 말고 나랑 같이 있자.”`;
+        },
+        choices: [
+            ["그의 손을 잡아 진정시킨다 (호감도+)", "min_plus"],
+            ["귀찮게 굴지 말라고 한다 (호감도-)", "min_minus"],
+            ["돌아간다", "day_start"]
+        ]
+    },
+    min_plus: { name: "민재", effect() { state.romance.민재 += 7; }, text: "당신이 손을 잡아주자 민재의 거친 호흡이 조금은 차분해집니다. 그는 고마운 듯 손을 꽉 쥡니다.", choices: [["계속한다", "day_start"]] },
+    min_minus: { name: "민재", effect() { state.romance.민재 -= 5; }, text: "당신이 냉정하게 대하자 민재는 상처받은 표정으로 입술을 깨뭅니다. '...알았어, 미안하다.'", choices: [["계속한다", "day_start"]] },
+
+    seung_day: {
+        name: "다정한 균열",
+        speaker: "승빈",
+        text: () => {
+            let r = state.romance.승빈;
+            if(state.clues.includes("범인")) return `“...채하야, 왜 그런 눈으로 봐? 사실을 알게 되면 네가 나를 떠날까 봐 무서웠어. 나는 그냥 우리 둘이 여기서 평화롭게 지내길 바랐을 뿐이야.”`;
+            if(r >= 21) return `“채하야, 난 네가 이 불안한 세상 속에서 조금이라도 더 웃었으면 좋겠어. 만약 우리가 여기서 나갈 수 없다면, 내가 너의 유일한 안식처가 되어줄게.”`;
+            if(r >= 7) return `“점점 저를 믿어주시는 것 같아 기쁘네요. 당신과 함께라면 이 기나긴 기다림도 그리 지루하지 않을 것 같아요.”`;
+            return `“안녕? 난 승빈이야. 모르는 게 있으면 언제든 물어봐. 내가 이 역의 구조에 대해서는 좀 잘 알거든.”`;
+        },
+        choices: [
+            ["그의 설명에 귀를 기울인다 (호감도+)", "seung_plus"],
+            ["웃는 얼굴이 가식적이라고 한다 (호감도-)", "seung_minus"],
+            ["돌아간다", "day_start"]
+        ]
+    },
+    seung_plus: { name: "승빈", effect() { state.romance.승빈 += 7; }, text: "당신이 관심을 보이자 승빈은 더 활기찬 표정으로 역의 비밀에 대해 설명하기 시작합니다.", choices: [["계속한다", "day_start"]] },
+    seung_minus: { name: "승빈", effect() { state.romance.승빈 -= 5; }, text: "당신의 날카로운 지적에 그의 미소가 잠시 굳습니다. '아... 그런 식으로 생각할 수도 있겠네요.'", choices: [["계속한다", "day_start"]] },
+
+    yu_day: {
+        name: "쉼터 '메모리'",
+        speaker: "유화",
+        text: () => {
+             let r = state.romance.유화;
+             if(r >= 21) return `“채하 씨, 당신의 존재가 이 적막한 카페에 큰 힘이 돼요. 제가 줄 수 있는 건 이 따뜻한 차 한 잔뿐이지만, 당신의 길을 진심으로 응원할게요.”`;
+             return `“어서 오세요, 채하 씨. 잠시 쉬어가세요. 따뜻한 차 한 잔 마시면 기운이 좀 날 거예요.”`;
+        },
+        effect() { state.hp = Math.min(100, state.hp + 20); },
+        choices: [
+            ["차를 마시며 속마음을 나눈다 (호감도+)", "yu_plus"],
+            ["경계하며 용건만 말한다 (호감도-)", "yu_minus"],
+            ["돌아간다", "day_start"]
+        ]
+    },
+    yu_plus: { name: "유화", effect() { state.romance.유화 += 7; }, text: "그녀는 당신의 이야기를 묵묵히 들어주며 격려의 미소를 지어줍니다.", choices: [["비밀을 묻는다", "yu_talk"], ["돌아간다", "day_start"]] },
+    yu_minus: { name: "유화", effect() { state.romance.유화 -= 5; }, text: "그녀는 씁쓸한 표정을 지으면서도 '조심해서 나쁠 건 없죠'라며 고개를 끄덕입니다.", choices: [["돌아간다", "day_start"]] },
+
+    yu_talk: {
+        name: "조용한 경고",
+        speaker: "유화",
+        text: `“너무 친절한 사람은 조심하세요. 이 상황을 만든 사람은 생각보다 당신과 가까운 곳에 있을지도 몰라요.”`,
+        effect() { if(!state.clues.includes("유화의 조언")) state.clues.push("유화의 조언"); },
+        choices: [["돌아간다", "day_start"]]
+    },
+    investigate_hub: {
+        name: "조사",
+        text: "역 구석구석을 조사하며 단서를 찾습니다.",
+        choices: [
+            ["역무실 책상을 뒤진다", "extra_staff"],
+            ["승강장 끝 벤치 근처를 본다", "solo_day"],
+            ["돌아간다", "day_start"]
+        ]
+    },
+    extra_staff: {
+        name: "역무실",
+        text: `낡은 수첩을 발견했습니다. \n'방송실 제어 장치가 시간을 멈추는 열쇠다.'`,
+        effect() { if(!state.clues.includes("방송실")) state.clues.push("방송실"); },
+        choices: [["돌아간다", "investigate_hub"]]
+    },
+    solo_day: {
+        name: "구석진 곳",
+        text: `찢어진 일기 조각입니다. \n'헤어지기 싫어 세상을 멈췄다.'`,
+        effect() { if(!state.clues.includes("진실")) state.clues.push("진실"); },
+        choices: [["돌아간다", "investigate_hub"]]
+    },
+    night: {
+        name: "🌑 운명의 밤",
+        text: `역의 공기가 더 차가워집니다. 이제 결정을 내려야 할 때입니다.`,
+        choices: [
+            ["방송실로 가서 담판을 짓는다", "boss"],
+            ["시계탑 앞으로 향한다", "ending_check"]
+        ]
+    },
+    boss: {
+        name: "방송실",
+        speaker: "범인",
+        text: `기계 장치 앞에 서 있는 남자. \n“제발 부탁이야, 여기서 나가지 마. 밖으로 나가면 우린 다시 남남이 되잖아!”`,
+        effect() { if(!state.clues.includes("범인")) state.clues.push("범인"); },
+        choices: [["서둘러 빠져나온다", "night"]]
+    },
+    ending_check: {
+        name: "⌛ 운명의 매듭",
+        text: `이 밤의 끝에서 누구와 함께하시겠습니까?`,
+        choices: [
+            ["현상의 옆에 선다", "end_hyeon"],
+            ["민재를 따라가기로 한다", "end_min"],
+            ["승빈의 제안을 받아들인다", "end_seung_branch"],
+            ["유화의 카페로 향한다", "end_yu"],
+            ["모두를 뒤로하고 홀로 나간다", "end_escape"]
+        ]
+    },
+
+    end_hyeon: {
+        name: "엔딩: 든든한 조력자",
+        speaker: "현상",
+        text: () => {
+            if(state.romance.현상 >= 21) return `당신은 현상의 옆에 서기로 했습니다. 그는 짧은 한숨을 내쉬며 당신의 어깨에 손을 올립니다. "끝까지 지켜드리겠습니다." 멈췄던 시계가 움직이고, 두 사람은 현실의 역 광장에서 재회합니다.`;
+            return `[조건 부족] 아직 그와 충분한 신뢰를 쌓지 못한 것 같습니다. \n\n(현재 호감도: ${state.romance.현상} / 필요 호감도: 21)`;
+        },
+        choices: () => state.romance.현상 >= 21 ? [] : [["다시 시도", "day_start"]]
+    },
+    end_min: { name: "엔딩: 함께하는 미래", speaker: "민재", text: () => state.romance.민재 >= 21 ? `당신은 민재의 손을 잡았습니다. 그는 이제야 안심한 듯 웃으며 당신을 이끌고 현실로 향하는 열차에 오릅니다.` : `[조건 부족] 민재는 여전히 불안해 보입니다. (현재 호감도: ${state.romance.민재} / 필요 호감도: 21)`, choices: () => state.romance.민재 >= 21 ? [] : [["다시 시도", "day_start"]] },
+    end_seung_branch: { name: "마지막 선택", speaker: "승빈", text: "그의 진실을 알게 된 당신, 어떤 선택을 하시겠습니까?", choices: () => [["그를 용서하고 곁에 남는다", "end_seung_love"], ["잘못을 바로잡고 심판한다", "end_seung_justice"]] },
+    end_seung_love: { name: "엔딩: 새로운 시작", speaker: "승빈", text: () => state.romance.승빈 >= 21 ? `당신은 그를 용서했습니다. 승빈은 눈물을 흘리며 시계 장치를 부수고, 두 사람은 함께 현실로 돌아와 평범한 일상을 시작합니다.` : `[조건 부족] (현재: ${state.romance.승빈}/21)`, choices: () => state.romance.승빈 >= 21 ? [] : [["다시 시도", "day_start"]] },
+    end_seung_justice: { name: "엔딩: 진실의 종착역", speaker: "심판", text: `당신은 단호하게 그의 잘못을 지적했습니다. 루프는 깨지고 그는 법적 심판을 받게 됩니다. 당신은 진정한 자유를 얻었습니다.`, choices: [] },
+    end_yu: { name: "엔딩: 고요한 동행", speaker: "유화", text: () => state.romance.유화 >= 21 ? `유화는 당신을 안전한 출구로 안내했습니다. 현실로 돌아온 당신의 손에는 따뜻한 커피 한 잔이 들려 있었습니다.` : `[조건 부족] (현재: ${state.romance.유화}/21)`, choices: () => state.romance.유화 >= 21 ? [] : [["다시 시도", "day_start"]] },
+    end_escape: { name: "엔딩: 홀로서기", text: () => state.clues.length >= 4 ? `당신은 누구에게도 의지하지 않고 스스로 답을 찾아냈습니다. 멈췄던 열차가 도착하고, 당신은 당당하게 다음 목적지로 향합니다.` : `[조건 부족] (단서: ${state.clues.length}/4)`, choices: () => state.clues.length >= 4 ? [] : [["다시 시도", "day_start"]] }
+};
+
+function render() {
+    const current_s = scenes[state.scene];
+    const beforeRomance = JSON.stringify(state.romance);
+    if (current_s.effect) current_s.effect();
+    const afterRomance = JSON.stringify(state.romance);
+    
+    let romanceAlert = "";
+    if (beforeRomance !== afterRomance) {
+        const b = JSON.parse(beforeRomance);
+        const a = JSON.parse(afterRomance);
+        for (let key in a) {
+            if (a[key] > b[key]) {
+                romanceAlert = `\n\n(✔️ ${key}의 호감도가 올라갔습니다.)`;
+            } else if (a[key] < b[key]) {
+                romanceAlert = `\n\n(❌ ${key}의 호감도가 떨어졌습니다.)`;
+            }
+        }
+    }
+
+    document.getElementById("name").innerHTML = current_s.speaker || current_s.name;
+    let t = (typeof current_s.text === "function") ? current_s.text() : current_s.text;
+    document.getElementById("text").innerHTML = t.replace(/\${protagonist}/g, state.protagonist) + romanceAlert;
+    document.getElementById("status").innerText = getStatusMessage();
+    const c = document.getElementById("choices");
+    c.innerHTML = "";
+    const current_choices = (typeof current_s.choices === "function") ? current_s.choices() : current_s.choices;
+    current_choices.forEach(ch => {
+        const b = document.createElement("button");
+        b.innerHTML = ch[0];
+        b.onclick = () => { state.scene = ch[1]; render(); };
+        c.appendChild(b);
+    });
+    document.getElementById("text").scrollTop = 0;
+}
+render();
+</script>
+</body>
+</html>
